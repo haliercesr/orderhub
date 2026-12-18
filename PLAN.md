@@ -1,6 +1,6 @@
 # PLAN — OrderHub
 
-Estado: fase 2 — plan aprobado; próximo paso: tests + código
+Estado: fase 7 ? entrega (implementado, tests 50/50, QA local verde)
 Repo: https://github.com/haliercesr/orderhub
 Consigna: prueba técnica OrderHub (MERN; backend + MongoDB + integración API). Aclaración: no se requiere frontend.
 
@@ -9,22 +9,22 @@ OrderHub debe registrar órdenes de clientes activos consultando precios en un c
 
 ## Requisitos
 ### Funcionales
-- [ ] RF1 — `POST /orders`: valida body, cliente existente/activo, `items` no vacío, `productId`/`quantity` enteros positivos, sin `productId` repetidos.
-- [ ] RF2 — Consulta precios en `GET {CATALOG_BASE_URL}/products/{id}` (default `https://dummyjson.com`), usa `id`, `title`, `price`; ignora precios enviados por el cliente.
-- [ ] RF3 — Convierte `price` a centavos (redondeo al entero más cercano); `subtotalCents` por ítem; si el subtotal de la orden >= 10000 aplica 10% redondeado al centavo; `totalCents = subtotal - descuento`.
-- [ ] RF4 — Persiste la orden con `status: "CONFIRMED"`, fecha, snapshot de ítems (`productId`, `title`, `unitPriceCents`, `quantity`, `subtotalCents`), `subtotalCents`, `discountCents`, `totalCents`.
-- [ ] RF5 — Idempotencia por `externalOrderId`: mismo payload (ignorando orden de ítems) → 200 con la orden previa; payload distinto → 409.
-- [ ] RF6 — `GET /orders?customerId=&page=&limit=`: filtra por cliente, ordena por fecha descendente, pagina y devuelve datos + total de coincidencias; `page`/`limit` enteros positivos, `limit` máximo 100.
-- [ ] RF7 — `queries.js` con B1–B5 ejecutables en mongosh sobre `customers`/`orders` de ejemplo.
-- [ ] RF8 — Seed de clientes (`c1` Ana activa, `c2` Luis inactivo, `c3` Sol activa) y órdenes de ejemplo `o1..o4`.
+- [x] RF1 — `POST /orders`: valida body, cliente existente/activo, `items` no vacío, `productId`/`quantity` enteros positivos, sin `productId` repetidos.
+- [x] RF2 — Consulta precios en `GET {CATALOG_BASE_URL}/products/{id}` (default `https://dummyjson.com`), usa `id`, `title`, `price`; ignora precios enviados por el cliente.
+- [x] RF3 — Convierte `price` a centavos (redondeo al entero más cercano); `subtotalCents` por ítem; si el subtotal de la orden >= 10000 aplica 10% redondeado al centavo; `totalCents = subtotal - descuento`.
+- [x] RF4 — Persiste la orden con `status: "CONFIRMED"`, fecha, snapshot de ítems (`productId`, `title`, `unitPriceCents`, `quantity`, `subtotalCents`), `subtotalCents`, `discountCents`, `totalCents`.
+- [x] RF5 — Idempotencia por `externalOrderId`: mismo payload (ignorando orden de ítems) → 200 con la orden previa; payload distinto → 409.
+- [x] RF6 — `GET /orders?customerId=&page=&limit=`: filtra por cliente, ordena por fecha descendente, pagina y devuelve datos + total de coincidencias; `page`/`limit` enteros positivos, `limit` máximo 100.
+- [x] RF7 — `queries.js` con B1–B5 ejecutables en mongosh sobre `customers`/`orders` de ejemplo.
+- [x] RF8 — Seed de clientes (`c1` Ana activa, `c2` Luis inactivo, `c3` Sol activa) y órdenes de ejemplo `o1..o4`.
 
 ### No funcionales
-- [ ] RNF1 — Express + MongoDB (Mongoose) + Node.js; Zod para validación; sin frontend.
-- [ ] RNF2 — Códigos y errores consistentes: 400, 403, 404, 409, 422, 502, 504; JSON `{ error: { code, message, details? } }`, sin stack traces.
-- [ ] RNF3 — Resiliencia externa: timeout configurable (`CATALOG_TIMEOUT_MS`), sin fallback a precios locales/caché; la orden se guarda solo si todas las consultas son válidas.
-- [ ] RNF4 — Concurrencia/idempotencia: índice único en `externalOrderId`; captura `E11000` y resolución determinística.
-- [ ] RNF5 — Tests automatizados (Jest + Supertest + MongoDB en memoria) y README reproducible + `.env.example` sin secretos.
-- [ ] RNF6 — Seguridad básica: `x-powered-by` deshabilitado, `helmet`, CORS configurable, límite de body JSON, sin filtrar detalles internos.
+- [x] RNF1 — Express + MongoDB (Mongoose) + Node.js; Zod para validación; sin frontend.
+- [x] RNF2 — Códigos y errores consistentes: 400, 403, 404, 409, 422, 502, 504; JSON `{ error: { code, message, details? } }`, sin stack traces.
+- [x] RNF3 — Resiliencia externa: timeout configurable (`CATALOG_TIMEOUT_MS`), sin fallback a precios locales/caché; la orden se guarda solo si todas las consultas son válidas.
+- [x] RNF4 — Concurrencia/idempotencia: índice único en `externalOrderId`; captura `E11000` y resolución determinística.
+- [x] RNF5 — Tests automatizados (Jest + Supertest + MongoDB en memoria) y README reproducible + `.env.example` sin secretos.
+- [x] RNF6 — Seguridad básica: `x-powered-by` deshabilitado, `helmet`, CORS configurable, límite de body JSON, sin filtrar detalles internos.
 
 ## Dudas
 - ¿La moneda siempre es la de DummyJSON (USD) y los importes se expresan en centavos? Supuesto: sí, no hay conversión.
@@ -55,17 +55,17 @@ OrderHub debe registrar órdenes de clientes activos consultando precios en un c
 7. Revisión adversarial, seguridad y QA final; commits y push. Depende de: 6. Entregable: informe y checklist.
 
 ## Criterios de aceptación
-- [ ] CA1 — POST válido (cliente activo, ítems válidos, catálogo OK) → 201 con orden `CONFIRMED`, snapshot de ítems, `subtotalCents`, `discountCents`, `totalCents` y `createdAt`; en DB queda 1 documento.
-- [ ] CA2 — Descuento: subtotal >= 10000 → 10% redondeado; subtotal < 10000 → 0; total = subtotal - descuento (tests de frontera 9999/10000).
-- [ ] CA3 — Cliente inexistente → 404; inactivo → 403; sin crear orden.
-- [ ] CA4 — Validaciones → 400: `externalOrderId` vacío, `items` vacío, `productId`/`quantity` no entero positivo, `productId` repetido, `page`/`limit` inválidos o `limit > 100`.
-- [ ] CA5 — Precios del cliente ignorados: enviar `price`/`totalCents` en ítems no altera el cálculo; el snapshot usa el precio del catálogo.
-- [ ] CA6 — Producto inexistente en catálogo (404) → 422; fallo 500/red/respuesta inválida → 502; timeout → 504; sin orden persistida.
-- [ ] CA7 — Idempotencia: mismo `externalOrderId` + mismo payload (ítems en otro orden) → 200, misma orden, sin duplicar; payload distinto → 409.
-- [ ] CA8 — Concurrencia: dos POST idénticos simultáneos → una 201 y una 200; `countDocuments` = 1.
-- [ ] CA9 — `GET /orders`: filtra por `customerId`, ordena `createdAt` descendente, pagina con `page`/`limit`, devuelve `data` + `total` de coincidencias; `limit` máximo 100.
-- [ ] CA10 — `queries.js` ejecutado sobre el seed devuelve: B1 Ana/Sol; B2 o3,o1; B3 c1=12000 (1), c2=5000 (1); B4 Ana=1, Luis=1, Sol=0; B5 índices creados.
-- [ ] CA11 — Suite `npm test` verde y README permite levantar API, seed, mock y tests desde cero.
+- [x] CA1 — POST válido (cliente activo, ítems válidos, catálogo OK) → 201 con orden `CONFIRMED`, snapshot de ítems, `subtotalCents`, `discountCents`, `totalCents` y `createdAt`; en DB queda 1 documento.
+- [x] CA2 — Descuento: subtotal >= 10000 → 10% redondeado; subtotal < 10000 → 0; total = subtotal - descuento (tests de frontera 9999/10000).
+- [x] CA3 — Cliente inexistente → 404; inactivo → 403; sin crear orden.
+- [x] CA4 — Validaciones → 400: `externalOrderId` vacío, `items` vacío, `productId`/`quantity` no entero positivo, `productId` repetido, `page`/`limit` inválidos o `limit > 100`.
+- [x] CA5 — Precios del cliente ignorados: enviar `price`/`totalCents` en ítems no altera el cálculo; el snapshot usa el precio del catálogo.
+- [x] CA6 — Producto inexistente en catálogo (404) → 422; fallo 500/red/respuesta inválida → 502; timeout → 504; sin orden persistida.
+- [x] CA7 — Idempotencia: mismo `externalOrderId` + mismo payload (ítems en otro orden) → 200, misma orden, sin duplicar; payload distinto → 409.
+- [x] CA8 — Concurrencia: dos POST idénticos simultáneos → una 201 y una 200; `countDocuments` = 1.
+- [x] CA9 — `GET /orders`: filtra por `customerId`, ordena `createdAt` descendente, pagina con `page`/`limit`, devuelve `data` + `total` de coincidencias; `limit` máximo 100.
+- [x] CA10 — `queries.js` ejecutado sobre el seed devuelve: B1 Ana/Sol; B2 o3,o1; B3 c1=12000 (1), c2=5000 (1); B4 Ana=1, Luis=1, Sol=0; B5 índices creados.
+- [x] CA11 — Suite `npm test` verde y README permite levantar API, seed, mock y tests desde cero.
 
 ## Diseño técnico (resumen para A2)
 
@@ -106,15 +106,15 @@ OrderHub debe registrar órdenes de clientes activos consultando precios en un c
 - Escala de `GET /orders` → índices `customerId/createdAt`; `skip/limit` suficiente para el alcance; cursor para volúmenes mayores como mejora.
 
 ## Checklist de QA local
-- [ ] [IA] `GET /health` → 200; `GET /ruta-inexistente` → 404 JSON sin detalles internos.
-- [ ] [IA] `POST /orders` cliente activo + producto real/mock → 201; doc en MongoDB con snapshot, `status: CONFIRMED`, total correcto.
-- [ ] [IA] `POST /orders` subtotal >= 10000 → descuento 10% redondeado y total; subtotal < 10000 → descuento 0.
-- [ ] [IA] `POST /orders` cliente inactivo → 403; inexistente → 404; sin documento nuevo.
-- [ ] [IA] `POST /orders` producto inexistente (mock 404) → 422; fallo 500 → 502; timeout → 504; sin documento nuevo.
-- [ ] [IA] Reintento mismo payload con ítems reordenados → 200 misma orden; payload distinto → 409; duplicados concurrentes → 1 documento.
-- [ ] [IA] `GET /orders?customerId=c1&page=1&limit=10` → datos paginados, orden descendente y total; `limit=101` → 400.
-- [ ] [IA] `queries.js` sobre seed → B1 Ana/Sol; B2 o3,o1; B3 c1=12000, c2=5000; B4 Ana=1, Luis=1, Sol=0; B5 índices.
-- [ ] [manual] Revisar README y `.env.example`; confirmar que no hay secretos ni `.env` trackeado.
+- [x] [IA] `GET /health` → 200; `GET /ruta-inexistente` → 404 JSON sin detalles internos.
+- [x] [IA] `POST /orders` cliente activo + producto real/mock → 201; doc en MongoDB con snapshot, `status: CONFIRMED`, total correcto.
+- [x] [IA] `POST /orders` subtotal >= 10000 → descuento 10% redondeado y total; subtotal < 10000 → descuento 0.
+- [x] [IA] `POST /orders` cliente inactivo → 403; inexistente → 404; sin documento nuevo.
+- [x] [IA] `POST /orders` producto inexistente (mock 404) → 422; fallo 500 → 502; timeout → 504; sin documento nuevo.
+- [x] [IA] Reintento mismo payload con ítems reordenados → 200 misma orden; payload distinto → 409; duplicados concurrentes → 1 documento.
+- [x] [IA] `GET /orders?customerId=c1&page=1&limit=10` → datos paginados, orden descendente y total; `limit=101` → 400.
+- [x] [IA] `queries.js` sobre seed → B1 Ana/Sol; B2 o3,o1; B3 c1=12000, c2=5000; B4 Ana=1, Luis=1, Sol=0; B5 índices.
+- [x] [manual] Revisar README y `.env.example`; confirmar que no hay secretos ni `.env` trackeado.
 
 ## Fuentes
 - Tu máquina: enunciado de la prueba (A–E) y repo `orderhub/` vacío al planificar.
