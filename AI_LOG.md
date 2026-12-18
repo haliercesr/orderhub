@@ -78,4 +78,4 @@ No se pegaron credenciales, tokens ni `.env` en prompts.
 - Suite automatizada: 3 suites, **50/50 tests** verdes.
 - Evals end-to-end contra la API viva (DummyJSON real + MongoDB local, `npm run evals`): **15/15** (salud, seed, orden con y sin descuento, precios del cliente ignorados, idempotencia con ?tems reordenados, 409, 403, 404, 422, 400, paginaci?n exacta y p?gina 2 sin solape, limit=101 ? 400). Detalle en `EVALS.md`.
 - Mutation testing: **4/4 mutantes detectados** (umbral >= por >, Math.round por Math.floor, quitar chequeo de cliente activo, quitar captura de E11000).
-- Auditor?a con otro modelo (`opencode-go/glm-5.4`): 3 rondas read-only (funcional, adversarial y cierre) documentadas en `PLAN.md`.
+- Auditor?a con otro modelo (`opencode-go/glm-5.4`): 3 rondas read-only (funcional, adversarial y cierre) documentadas en `PLAN.md`; en el ciclo se corrigieron redondeo decimal exacto con BigInt, seed con fingerprint real y upsert seguro, y evals m?s estrictas (total exacto y p?gina 2).

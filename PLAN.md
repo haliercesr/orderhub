@@ -132,7 +132,8 @@ OrderHub debe registrar órdenes de clientes activos consultando precios en un c
 ## Auditor?a externa con otro modelo (3 rondas)
 
 Se audit? el c?digo con un modelo distinto al asistente principal dentro de OpenCode (`opencode-go/glm-5.4`), en 3 rondas read-only:
-- Ronda 1 (funcional): <resultado>.
-- Ronda 2 (adversarial: bordes, concurrencia, seguridad, falsos verdes): <resultado>.
-- Ronda 3 (cierre y coherencia docs/c?digo/tests): <resultado>.
+- Ronda 1 (funcional): revisi?n read-only de validaciones, c?digos HTTP, c?lculos/redondeo/descuento, snapshot, idempotencia, GET /orders, seed y queries B1?B5.
+- Ronda 2 (adversarial): bordes de redondeo decimal, concurrencia/E11000, orden de ?tems, fallas del cat?logo, mass assignment, inyecci?n NoSQL y posibles falsos verdes en tests/evals.
+- Ronda 3 (cierre): coherencia documentaci?n-c?digo-pruebas y observaciones no bloqueantes.
+Hallazgos del ciclo corregidos antes del cierre: redondeo decimal exacto con BigInt (10.075?1008, 10.074999999?1007, 1.004999999?100), seed con ?rdenes completas y fingerprint real v?a buildOrderFingerprint + upsert $setOnInsert, y evals E13/E15 con total exacto y verificaci?n de p?gina 2. Evidencia final: 50/50 tests, 15/15 evals, 4/4 mutantes detectados.
 
