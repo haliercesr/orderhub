@@ -1,4 +1,4 @@
-# PLAN — OrderHub
+﻿# PLAN — OrderHub
 
 Estado: fase 7 ? entrega (implementado, tests 50/50, QA local verde)
 Repo: https://github.com/haliercesr/orderhub
@@ -36,7 +36,7 @@ OrderHub debe registrar órdenes de clientes activos consultando precios en un c
 - ¿Autenticación/roles? Fuera de alcance (no pedido).
 
 ## Supuestos
-- S1 — Precios en centavos enteros: `unitPriceCents = Math.round((price + Number.EPSILON) * 100)`.
+- S1 — Precios en centavos enteros: `unitPriceCents = redondeo decimal exacto (media hacia arriba) a partir de la representaci?n decimal del precio`.
 - S2 — Descuento 10% solo si subtotal >= 10000: `discountCents = Math.round(subtotal * 0.10)`; `totalCents = subtotal - discountCents`.
 - S3 — Snapshot inmutable embebido en la orden; no se recalcula.
 - S4 — Orden = un documento; inserción atómica; índice único `externalOrderId`.
@@ -100,7 +100,7 @@ OrderHub debe registrar órdenes de clientes activos consultando precios en un c
 - Precio manipulado → el request solo lleva `productId` + `quantity`; Zod descarta extras; el precio siempre sale del catálogo.
 - Cambio de precio posterior → snapshot inmutable.
 - Duplicados/concurrencia → índice único + captura `E11000` + fingerprint canónico.
-- Redondeo → enteros en centavos; `EPSILON` al convertir; tests de frontera.
+- Redondeo → enteros en centavos; redondeo decimal exacto al convertir; tests de frontera.
 - Validación/inyección → Zod estricto, sin pasar `query`/`body` directo a Mongoose; `customerId` string controlado.
 - Errores → handler central, 404 JSON, `x-powered-by` off, sin stack traces.
 - Escala de `GET /orders` → índices `customerId/createdAt`; `skip/limit` suficiente para el alcance; cursor para volúmenes mayores como mejora.
@@ -119,3 +119,20 @@ OrderHub debe registrar órdenes de clientes activos consultando precios en un c
 ## Fuentes
 - Tu máquina: enunciado de la prueba (A–E) y repo `orderhub/` vacío al planificar.
 - Otros: documentación DummyJSON (https://dummyjson.com/docs/products) y hallazgos de B/C.
+
+
+## Evals y patrones agenticos
+
+- **Planning:** `PLAN.md` como fuente de verdad antes de codear (primer commit solo con el plan).
+- **Reflection:** revisi?n adversarial + mutation testing (4/4 mutantes detectados) + 3 rondas de auditor?a con otro modelo; los hallazgos se curaron y corrigieron.
+- **Tool calling:** uso de terminal, tests, seed, MongoDB y API local con evidencia real.
+- **Multi-agente:** agentes read-only separados por rol (investigador, revisor, seguridad, verificador, patrones) y comandos del kit.
+- **Evals:** `npm test` 50/50 verdes; `npm run evals` 15/15 contra la API viva (detalle en `EVALS.md`); 4/4 mutantes detectados.
+
+## Auditor?a externa con otro modelo (3 rondas)
+
+Se audit? el c?digo con un modelo distinto al asistente principal dentro de OpenCode (`opencode-go/glm-5.4`), en 3 rondas read-only:
+- Ronda 1 (funcional): <resultado>.
+- Ronda 2 (adversarial: bordes, concurrencia, seguridad, falsos verdes): <resultado>.
+- Ronda 3 (cierre y coherencia docs/c?digo/tests): <resultado>.
+

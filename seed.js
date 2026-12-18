@@ -2,17 +2,55 @@ require('dotenv').config();
 const { connectDatabase, disconnectDatabase } = require('./src/config/database');
 const Customer = require('./src/models/customer');
 const Order = require('./src/models/order');
+const { buildOrderFingerprint } = require('./src/utils/fingerprint');
 
 const CUSTOMERS = [
   { _id: 'c1', name: 'Ana', active: true },
   { _id: 'c2', name: 'Luis', active: false },
   { _id: 'c3', name: 'Sol', active: true },
 ];
+
 const EXAMPLE_ORDERS = [
-  { externalOrderId: 'o1', customerId: 'c1', status: 'CONFIRMED', totalCents: 12000, createdAt: new Date('2026-11-05T00:00:00Z') },
-  { externalOrderId: 'o2', customerId: 'c1', status: 'CANCELLED', totalCents: 3000, createdAt: new Date('2026-11-10T00:00:00Z') },
-  { externalOrderId: 'o3', customerId: 'c2', status: 'CONFIRMED', totalCents: 5000, createdAt: new Date('2026-11-12T00:00:00Z') },
-  { externalOrderId: 'o4', customerId: 'c1', status: 'CONFIRMED', totalCents: 7000, createdAt: new Date('2026-12-01T00:00:00Z') },
+  {
+    externalOrderId: 'o1',
+    customerId: 'c1',
+    status: 'CONFIRMED',
+    subtotalCents: 13333,
+    discountCents: 1333,
+    totalCents: 12000,
+    createdAt: new Date('2026-11-05T00:00:00Z'),
+    items: [{ productId: 1, title: 'Seed order o1', unitPriceCents: 13333, quantity: 1, subtotalCents: 13333 }],
+  },
+  {
+    externalOrderId: 'o2',
+    customerId: 'c1',
+    status: 'CANCELLED',
+    subtotalCents: 3000,
+    discountCents: 0,
+    totalCents: 3000,
+    createdAt: new Date('2026-11-10T00:00:00Z'),
+    items: [{ productId: 2, title: 'Seed order o2', unitPriceCents: 3000, quantity: 1, subtotalCents: 3000 }],
+  },
+  {
+    externalOrderId: 'o3',
+    customerId: 'c2',
+    status: 'CONFIRMED',
+    subtotalCents: 5000,
+    discountCents: 0,
+    totalCents: 5000,
+    createdAt: new Date('2026-11-12T00:00:00Z'),
+    items: [{ productId: 3, title: 'Seed order o3', unitPriceCents: 5000, quantity: 1, subtotalCents: 5000 }],
+  },
+  {
+    externalOrderId: 'o4',
+    customerId: 'c1',
+    status: 'CONFIRMED',
+    subtotalCents: 7000,
+    discountCents: 0,
+    totalCents: 7000,
+    createdAt: new Date('2026-12-01T00:00:00Z'),
+    items: [{ productId: 4, title: 'Seed order o4', unitPriceCents: 7000, quantity: 1, subtotalCents: 7000 }],
+  },
 ];
 
 async function seed({ log = console.log } = {}) {
@@ -34,9 +72,11 @@ async function seed({ log = console.log } = {}) {
           $setOnInsert: {
             ...order,
             currency: 'USD',
-            subtotalCents: order.totalCents,
-            discountCents: 0,
-            items: [],
+            requestFingerprint: buildOrderFingerprint({
+              customerId: order.customerId,
+              items: order.items,
+            }),
+            updatedAt: order.createdAt,
           },
         },
         upsert: true,

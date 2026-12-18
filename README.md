@@ -1,5 +1,22 @@
 # OrderHub
 
+```mermaid
+flowchart LR
+  CL[Cliente HTTP / curl] -->|POST /orders · GET /orders| API[Express API<br/>src/app.js]
+  API --> MW[Middlewares<br/>helmet · cors · JSON · Zod · errorHandler]
+  MW --> OS[Order Service<br/>src/modules/orders/order.service.js]
+  OS -->|idempotencia por externalOrderId| DB[(MongoDB<br/>orders · customers)]
+  OS -->|cliente existente y activo| DB
+  OS -->|precios por productId| CC[catalogClient<br/>timeout configurable]
+  CC -->|GET /products/:id| CAT[Catálogo externo<br/>DummyJSON o mock local]
+  OS -->|snapshot · centavos · descuento| OS
+  OS -->|Order.create atómico| DB
+  DB -->|GET /orders · filtro · orden · paginación| API
+  Q[queries.js B1–B5] --> DB
+  S[seed.js c1..c3 · o1..o4] --> DB
+  API -.->|404 JSON · errorHandler| CL
+```
+
 Servicio de órdenes con snapshot de precios — prueba técnica (Node.js + Express + MongoDB/Mongoose). No incluye frontend (aclaración de la consigna).
 
 ## Stack
@@ -60,7 +77,7 @@ Reglas:
 - `externalOrderId` no vacío; `customerId` no vacío; `items` no vacío.
 - `productId` y `quantity` enteros positivos; no se permiten `productId` repetidos en la orden.
 - Cliente existente y activo (`c1` Ana y `c3` Sol activos; `c2` Luis inactivo).
-- Precio unitario: `Math.round((price + Number.EPSILON) * 100)` usando el `price` de DummyJSON (`id`, `title` y `price`).
+- Precio unitario: redondeo decimal exacto (media hacia arriba) a centavos a partir de la representación decimal del `price` de DummyJSON (`id`, `title` y `price`), sin errores de punto flotante (por ejemplo `10.075 → 1008`, `10.074999999 → 1007`, `1.004999999 → 100`).
 - `subtotalCents` por ítem = `unitPriceCents * quantity`; subtotal de la orden = suma de subtotales.
 - Si subtotal >= 10000: `discountCents = Math.round(subtotal / 10)` (10% redondeado al centavo); si no, 0.
 - `totalCents = subtotalCents - discountCents`.
@@ -151,11 +168,21 @@ npm test
 
 3 suites, 50 tests:
 
-- `tests/money.test.js`: redondeo a centavos, umbral 9999/10000, descuento redondeado, suma de múltiples ítems.
+- `tests/money.test.js`: redondeo decimal exacto a centavos (`10.075 → 1008`, `10.074999999 → 1007`, `1.004999999 → 100`), umbral 9999/10000, descuento redondeado, suma de múltiples ítems.
 - `tests/catalogClient.test.js`: HTTP local simulando 200, 404, 500, JSON inválido, `id` que no coincide, `price` no numérico y timeout (504).
 - `tests/order.api.test.js`: API completa con MongoDB en memoria y catálogo mockeado — creación 201 + snapshot, descuento, precios del cliente ignorados, 400/403/404/409/422/502/504, sin orden parcial, idempotencia con ítems reordenados, concurrencia (un 201 + un 200, un solo documento), `GET /orders` con filtro/orden/paginación, 404 JSON, JSON inválido, `x-powered-by` ausente.
 
 Evidencia de la corrida local: `Test Suites: 3 passed, 3 total — Tests: 50 passed, 50 total`.
+
+### Evals contra la API corriendo
+
+Con la API levantada y el seed cargado (DummyJSON real o mock):
+
+```bash
+npm run evals               # scripts/run-evals.js -> 15 evaluaciones end-to-end
+```
+
+Evalúa salud, seed, creación con y sin descuento, precios del cliente ignorados, idempotencia con ítems reordenados, conflicto 409, 403/404/422/400, paginación exacta (total esperado, página 2 sin solaparse, ítems no vacíos) y `limit=101 → 400`. Resultado local: **15/15**. Ver `EVALS.md`.
 
 Verificación manual adicional contra DummyJSON real (con MongoDB en memoria): `POST /orders` con `productId: 1`, `quantity: 11` → 201, `unitPriceCents: 999`, `subtotalCents: 10989`, `discountCents: 1099`, `totalCents: 9890`; reintento → 200 mismo `id`; payload distinto → 409; `c2` → 403; `c999` → 404; producto `999999` → 422; `items: []` → 400; `GET /orders?limit=101` → 400.
 

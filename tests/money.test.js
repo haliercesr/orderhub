@@ -7,6 +7,9 @@ const {
 describe('money helpers', () => {
   test('convierte precios a centavos redondeando al entero mas cercano', () => {
     expect(priceToCents(9.99)).toBe(999);
+    expect(priceToCents(10.075)).toBe(1008);
+    expect(priceToCents(10.074999999)).toBe(1007);
+    expect(priceToCents(1.004999999)).toBe(100);
     expect(priceToCents(19.99)).toBe(1999);
     expect(priceToCents(1.005)).toBe(101);
     expect(priceToCents(0)).toBe(0);

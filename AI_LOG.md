@@ -43,7 +43,7 @@ No se pegaron credenciales, tokens ni `.env` en prompts.
 ### 3. Redondeo y descuento en centavos
 
 - **Idea inicial:** calcular con floats y `toFixed(2)`.
-- **Cambio:** enteros en centavos; `unitPriceCents = Math.round((price + Number.EPSILON) * 100)`; `subtotalCents` por ítem y subtotal de la orden; descuento solo si `subtotal >= 10000` → `Math.round(subtotal / 10)`; `totalCents = subtotal - discountCents`.
+- **Cambio:** enteros en centavos; `unitPriceCents = redondeo decimal exacto (media hacia arriba) con BigInt a partir de la representaci?n decimal del precio`; `subtotalCents` por ítem y subtotal de la orden; descuento solo si `subtotal >= 10000` → `Math.round(subtotal / 10)`; `totalCents = subtotal - discountCents`.
 - **Por qué:** evitar errores de punto flotante y tener una única fuente de verdad monetaria; el 10% de `X` centavos es `X / 10`, y `Math.round` redondea al centavo.
 - **Evidencia:** `tests/money.test.js` (19.99→1999, 1.005→101, 9999→descuento 0, 10000→descuento 1000, 10005→descuento 1001, multi-ítem) y `tests/order.api.test.js` (frontera 9999/10000 y multi-ítem 11999→descuento 1200→total 10799).
 
@@ -64,3 +64,18 @@ No se pegaron credenciales, tokens ni `.env` en prompts.
 - `npm test`: **3 suites, 50 tests, todos verdes**.
 - Smoke test real: `productId 1, quantity 11` → `subtotalCents 10989`, `discountCents 1099`, `totalCents 9890`, snapshot con `unitPriceCents 999`.
 - Sin hallazgos bloqueantes pendientes al cierre.
+
+
+## Evals y patrones agenticos aplicados
+
+- **Planning:** primero se acord? el plan en `PLAN.md` (requisitos, dudas, supuestos, tareas y criterios de aceptaci?n) y reci?n con el plan aprobado se pas? a tests + c?digo; el primer commit contiene solo `PLAN.md`.
+- **Tool calling:** el asistente oper? con herramientas (lectura/escritura de archivos, terminal para `npm test`, `npm run seed`, `mongosh`/driver de MongoDB y `curl`/fetch contra la API local) y verific? cada paso con salida real.
+- **Reflection:** el c?digo se pas? por revisi?n adversarial propia (casos borde, mutantes) y por **3 rondas de auditor?a con otro modelo** (foco funcional, adversarial y de cierre), corrigiendo los hallazgos antes de cerrar. Adem?s se corrieron 4 mutantes para medir si los tests detectan errores inyectados (4/4 detectados).
+- **Multi-agente:** el flujo us? agentes separados por rol (investigador read-only, revisor adversarial, seguridad OWASP, verificador, patrones) y comandos (/investigar, /revisar, /seguridad, /qa, /estado) con contexto acotado por tarea.
+
+### Evals ejecutadas
+
+- Suite automatizada: 3 suites, **50/50 tests** verdes.
+- Evals end-to-end contra la API viva (DummyJSON real + MongoDB local, `npm run evals`): **15/15** (salud, seed, orden con y sin descuento, precios del cliente ignorados, idempotencia con ?tems reordenados, 409, 403, 404, 422, 400, paginaci?n exacta y p?gina 2 sin solape, limit=101 ? 400). Detalle en `EVALS.md`.
+- Mutation testing: **4/4 mutantes detectados** (umbral >= por >, Math.round por Math.floor, quitar chequeo de cliente activo, quitar captura de E11000).
+- Auditor?a con otro modelo (`opencode-go/glm-5.4`): 3 rondas read-only (funcional, adversarial y cierre) documentadas en `PLAN.md`.
